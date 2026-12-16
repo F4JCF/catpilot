@@ -2,6 +2,11 @@
 # Format : « == version | date | titre facultatif », puis une ligne par nouveauté (« - … »).
 # À compléter à chaque nouvelle version (l'auto-test vérifie que la version en cours y figure).
 
+== 0.28.8 | 2026-12-16 | nouveau thème « Ambre », au choix
+- Affichage > Thème > « Ambre » : fond graphite, titres des panneaux en haut à gauche avec un liseré doré, touches actives dorées, afficheur de fréquence ambre, galvanomètres à cadran crème, tableaux à lignes alternées et sélection dorée.
+- Pastilles lumineuses en haut à droite (thème Ambre) : indicatif et poste, heure UTC et date, VFO A (mode, RX/TX), VFO B.
+- L'affichage habituel ne change pas : Affichage > Thème > « Noir classique ». Le mode nuit (Ctrl+N) fonctionne avec les deux thèmes.
+
 == 0.28.7 | 2026-11-11 | Linux : icône sur le Bureau
 - Linux : au premier lancement, icône CAT Pilot posée sur le Bureau et ajoutée au menu des applications.
 - L'icône suit le fichier s'il est déplacé ; une icône supprimée n'est pas recréée.

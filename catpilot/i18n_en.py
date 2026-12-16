@@ -26,7 +26,7 @@ EXACT = {
     "Mémoires et scan": "Memories and scan", "CW au clavier": "CW keyboard",
     "Messages vocaux": "Voice messages", "Audio d'émission": "TX audio", "Rotor d'antenne": "Antenna rotator",
     "Satellites": "Satellites", "Panoramique SDR": "SDR panadapter", "Accès à distance": "Remote access",
-    "Mode compact": "Compact mode", "Mode nuit": "Night mode", "Taille du texte": "Text size",
+    "Mode compact": "Compact mode", "Thème": "Theme", "Noir classique": "Classic black", "Ambre (cadrans crème, pastilles lumineuses)": "Amber (cream meters, glowing badges)", "Mode nuit": "Night mode", "Taille du texte": "Text size",
     "Langue": "Language",
     "Ouvrir le carnet": "Open the log", "Importer un fichier ADIF…": "Import an ADIF file…", "Importer des fichiers ADIF (un ou plusieurs)…": "Import ADIF files (one or more)…",
     "Exporter tout le carnet en ADIF…": "Export the whole log to ADIF…",

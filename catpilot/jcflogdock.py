@@ -196,6 +196,8 @@ class JCFLogDock(QDockWidget):
         self._lay.addWidget(jcf)
         jcf.show()
         self.jcf = jcf
+        if hasattr(self.win, "style_tables"):
+            self.win.style_tables(jcf)       # lignes alternées du thème « ambre »
         self.bridge.start()
         st = getattr(self.win, "_last", None)
         if st is not None:

@@ -1,4 +1,4 @@
-"""Thèmes d'affichage (jour / nuit) et taille du texte."""
+"""Thèmes d'affichage (noir classique, ambre, nuit) et taille du texte."""
 
 THEMES = {
     "jour": {
@@ -10,6 +10,20 @@ THEMES = {
         "handle_border": "#0b4d12", "header_bg": "#e8e8e8", "header_fg": "#000",
         "freq_border": "#d0d0d0", "arc_ok": "#2fbf3a", "needle": "#ff4d2e", "status": "#bdbdbd",
         "toolbar": "#0b0b0b",
+    },
+    # Graphite et or, cadrans crème, pastilles lumineuses en haut à droite (au choix : Affichage > Thème).
+    "ambre": {
+        "bg": "#121212", "panel": "#1a1a1a", "border": "#2e2e2e", "text": "#e8e8e8",
+        "amber": "#f0a321", "green": "#f5b936", "red": "#e5463b", "hint": "#8c8c8c",
+        "btn1": "#262626", "btn2": "#202020", "btn_hover": "#333333", "btn_border": "#383838",
+        "checked_border": "#f0a321", "checked_bg": "#3a2a0e", "disabled": "#5a5a5a",
+        "disabled_bg": "#1a1a1a", "field": "#0f0f0f", "groove": "#474747", "handle": "#f0a321",
+        "handle_border": "#8a5a10", "header_bg": "#1e1e1e", "header_fg": "#c8c8c8",
+        "freq_border": "#4d3c1c", "arc_ok": "#2a2a2a", "needle": "#141414", "status": "#a0a0a0",
+        "toolbar": "#161616",
+        # options propres à ce thème
+        "modern": True, "blue": "#2f7fe0", "select": "#5b4520", "alt_row": "#171717",
+        "meter_face": "#eee4c6", "meter_text": "#202020", "meter_title": "#7a1d12",
     },
     # Tout en rouge sombre : n'éblouit pas et préserve la vision de nuit en portable.
     "nuit": {
@@ -73,4 +87,47 @@ QMenu {{ background: {c['field']}; border: 1px solid {c['border']}; }}
 QCheckBox {{ spacing: 6px; }}
 QCheckBox::indicator {{ width: 13px; height: 13px; border: 1px solid {c['groove']}; background: {c['field']}; }}
 QCheckBox::indicator:checked {{ background: {c['green']}; }}
+""" + (_modern(c, f) if c.get("modern") else "")
+
+
+def _modern(c, f):
+    """Compléments du thème « ambre » : coins arrondis, titres à liseré doré, tableaux à lignes dorées."""
+    return f"""
+QFrame#panel {{ border-radius: 7px; border: 1px solid {c['border']}; }}
+QLabel#ptitle {{ color: {c['text']}; border-left: 4px solid {c['amber']}; padding: 1px 0 1px 7px;
+    font-size: {f(9.5)}; font-weight: bold; }}
+QLabel#freq {{ color: {c['green']}; background: #0b0b0b; border: 1px solid {c['freq_border']}; border-radius: 7px; }}
+QLabel#vfob {{ color: {c['text']}; background: #0b0b0b; border: 1px solid {c['border']}; border-radius: 6px; }}
+QLabel#cfreq {{ color: {c['green']}; background: #0b0b0b; border: 1px solid {c['freq_border']}; border-radius: 6px; }}
+QPushButton {{ background: {c['btn1']}; border: 1px solid {c['btn_border']}; border-radius: 5px; padding: 4px 9px; }}
+QPushButton:hover {{ background: {c['btn_hover']}; border-color: #4a4a4a; }}
+QPushButton:checked {{ background: {c['checked_bg']}; border: 1px solid {c['checked_border']}; color: {c['amber']}; }}
+QPushButton:pressed {{ background: {c['select']}; }}
+QPushButton#ptt:checked {{ background: #a01d15; border-color: #ff6a5e; color: #fff; }}
+QToolBar#paneltoolbar QPushButton {{ border-radius: 7px; padding: 4px 11px; }}
+QToolBar#paneltoolbar QPushButton:checked {{ background: #12233b; border: 1px solid {c['blue']}; color: #ffffff; }}
+QComboBox, QLineEdit, QSpinBox, QDoubleSpinBox, QPlainTextEdit, QTextEdit {{ border-radius: 5px; border-color: {c['btn_border']}; }}
+QComboBox:focus, QLineEdit:focus, QSpinBox:focus, QPlainTextEdit:focus, QTextEdit:focus {{ border-color: {c['amber']}; }}
+QTableView, QTableWidget, QListWidget, QTreeWidget, QTreeView, QListView {{ background: {c['panel']};
+    alternate-background-color: {c['alt_row']}; gridline-color: #242424; color: {c['text']};
+    selection-background-color: {c['select']}; selection-color: #ffffff; border: 1px solid {c['border']}; border-radius: 4px; }}
+QHeaderView::section {{ background: {c['header_bg']}; color: {c['header_fg']}; border: none;
+    border-right: 1px solid #262626; border-bottom: 1px solid #333; padding: 4px 6px; font-weight: bold; }}
+QDockWidget {{ color: {c['text']}; }}
+QDockWidget::title {{ background: #1c1c1c; border-left: 4px solid {c['amber']}; padding: 5px 8px; text-align: left; }}
+QTabBar::tab {{ background: {c['btn1']}; border: 1px solid {c['btn_border']}; border-radius: 6px; margin: 2px; padding: 4px 11px; }}
+QTabBar::tab:selected {{ color: {c['amber']}; border: 1px solid {c['amber']}; background: {c['checked_bg']}; }}
+QProgressBar {{ border-radius: 4px; }}
+QProgressBar::chunk {{ background: {c['amber']}; border-radius: 3px; }}
+QScrollBar:vertical {{ background: #141414; width: 10px; margin: 0; }}
+QScrollBar:horizontal {{ background: #141414; height: 10px; margin: 0; }}
+QScrollBar::handle:vertical, QScrollBar::handle:horizontal {{ background: #3a3a3a; border-radius: 4px; min-height: 24px; min-width: 24px; }}
+QScrollBar::handle:hover {{ background: {c['amber']}; }}
+QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; }}
+QCheckBox::indicator {{ border-radius: 3px; border-color: #555; }}
+QCheckBox::indicator:checked {{ background: {c['amber']}; border-color: {c['amber']}; }}
+QMenuBar {{ background: {c['toolbar']}; border-bottom: 1px solid {c['border']}; }}
+QMenu {{ border-radius: 4px; }}
+QMenu::item:selected, QMenuBar::item:selected {{ background: {c['select']}; }}
+QToolTip {{ background: #222; color: {c['text']}; border: 1px solid {c['amber']}; }}
 """

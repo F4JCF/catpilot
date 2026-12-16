@@ -94,16 +94,21 @@ DEFAULT_PROFILES = {
 
 AMBER, GREEN, RED, TEXT = "#f2b705", "#8cff3a", "#e5463b", "#e6e6e6"
 ARC_OK, NEEDLE, METER_BG = "#2fbf3a", "#ff4d2e", "#000"
+METER_FACE, METER_TEXT, METER_TITLE = None, TEXT, AMBER    # cadran crème du thème « ambre »
+THEME = "jour"
 STYLE = make_style("jour", 1.0)
 set_bands(BANDS)
 
 
 def apply_theme(app, name="jour", scale=1.0):
     """Change les couleurs de toute l'interface (feuille de style et aiguilles)."""
-    global AMBER, GREEN, RED, TEXT, ARC_OK, NEEDLE, METER_BG
-    c = THEMES.get(name, THEMES["jour"])
+    global AMBER, GREEN, RED, TEXT, ARC_OK, NEEDLE, METER_BG, METER_FACE, METER_TEXT, METER_TITLE, THEME
+    THEME = name if name in THEMES else "jour"
+    c = THEMES[THEME]
     AMBER, GREEN, RED, TEXT = c["amber"], c["green"], c["red"], c["text"]
     ARC_OK, NEEDLE, METER_BG = c["arc_ok"], c["needle"], c["panel"]
+    METER_FACE = c.get("meter_face")
+    METER_TEXT, METER_TITLE = c.get("meter_text", TEXT), c.get("meter_title", AMBER)
     app.setStyleSheet(make_style(name, scale))
     UpdateMenuBar.colors = c
     for w in app.allWidgets():
@@ -155,11 +160,80 @@ class Panel(QFrame):
         self.body = QWidget()
         self.body.setStyleSheet("background: transparent;")
         outer.addWidget(self.body, 1)
-        t = QLabel(title)
+        t = self.title_label = QLabel(title)
         t.setObjectName("ptitle")
         t.setAlignment(Qt.AlignCenter)
         t.setStyleSheet("background: transparent;")
         outer.addWidget(t)
+
+    def set_title_top(self, top):
+        """Titre en bas au centre (face avant classique) ou en haut à gauche (thème « ambre »)."""
+        lay, t = self.layout(), self.title_label
+        lay.removeWidget(t)
+        if top:
+            lay.insertWidget(0, t)
+            t.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        else:
+            lay.addWidget(t)
+            t.setAlignment(Qt.AlignCenter)
+
+
+class Badges(QWidget):
+    """Pastilles lumineuses en haut à droite (thème « ambre ») : indicatif, heure UTC, VFO A, VFO B."""
+    KINDS = (("call", "#e5463b", "#2a0d0b"), ("utc", "#4a9cff", "#0b1a2e"),
+             ("vfoa", "#62e05a", "#0c240c"), ("vfob", "#ff5a4a", "#2a0d0b"))
+
+    def __init__(self):
+        super().__init__()
+        from PySide6.QtWidgets import QGraphicsDropShadowEffect
+        h = QHBoxLayout(self)
+        h.setContentsMargins(6, 2, 6, 2)
+        h.setSpacing(8)
+        self.big, self.small = {}, {}
+        for key, col, bg in self.KINDS:
+            fr = QFrame()
+            fr.setObjectName("badge")
+            fr.setStyleSheet(f"QFrame#badge {{ background: {bg}; border: 1px solid {col}; border-radius: 6px; }}"
+                             "QLabel { background: transparent; border: none; }")
+            v = QVBoxLayout(fr)
+            v.setContentsMargins(12, 2, 12, 3)
+            v.setSpacing(0)
+            b = QLabel("—")
+            b.setAlignment(Qt.AlignCenter)
+            b.setStyleSheet(f"color: {col}; font-family: Consolas, 'DejaVu Sans Mono', monospace;"
+                            " font-size: 13pt; font-weight: bold; letter-spacing: 1px;")
+            glow = QGraphicsDropShadowEffect(b)        # halo lumineux, façon afficheur LED
+            glow.setColor(QColor(col))
+            glow.setBlurRadius(14)
+            glow.setOffset(0, 0)
+            b.setGraphicsEffect(glow)
+            sm = QLabel("")
+            sm.setAlignment(Qt.AlignCenter)
+            sm.setStyleSheet(f"color: {col}; font-size: 7pt;")
+            v.addWidget(b)
+            v.addWidget(sm)
+            fm = QFontMetrics(QFont("DejaVu Sans Mono", 13, QFont.Bold))
+            b.setMinimumWidth(fm.horizontalAdvance("444.444.444") + 6)
+            b.setMinimumHeight(fm.height() + 2)
+            sm.setMinimumWidth(fm.horizontalAdvance("444.444.444"))
+            fr.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+            h.addWidget(fr)
+            self.big[key], self.small[key] = b, sm
+        self.big["call"].setToolTip("Indicatif utilisé et poste connecté")
+        self.big["utc"].setToolTip("Heure UTC")
+
+    def set(self, key, big, small=None):
+        if self.big[key].text() != big:
+            self.big[key].setText(big)
+        if small is not None and self.small[key].text() != small:
+            self.small[key].setText(small)
+
+    @staticmethod
+    def fmt(hz):
+        if not hz:
+            return "-.---.---"
+        mhz, rest = divmod(int(hz), 1_000_000)
+        return f"{mhz}.{rest // 1000:03d}.{rest % 1000:03d}"
 
 
 class FreqDisplay(QLabel):
@@ -261,6 +335,11 @@ class AnalogMeter(QWidget):
         p.setRenderHint(QPainter.Antialiasing)
         w, h = self.width(), self.height()
         p.fillRect(self.rect(), QColor(METER_BG))
+        if METER_FACE:                          # cadran crème dans un boîtier sombre (thème « ambre »)
+            p.setPen(QPen(QColor("#3a332a"), 3))
+            p.setBrush(QColor(METER_FACE))
+            p.drawRoundedRect(QRectF(3, 3, w - 6, h - 6), 9, 9)
+            p.setBrush(Qt.NoBrush)
         # rayon le plus grand possible : graduations dans la largeur, arc et chiffres dans la hauteur
         # (le galvanomètre reste lisible quand la fenêtre est petite ou très large)
         r = max(30.0, min((w / 2 - 6) / 0.67 - 21, (h - 53) / 0.257))
@@ -280,7 +359,7 @@ class AnalogMeter(QWidget):
         p.drawArc(rect, int(ar * 16), int((a0 - ar) * 16))
         p.setPen(QPen(QColor(RED), 4, Qt.SolidLine, Qt.FlatCap))
         p.drawArc(rect, int(a1 * 16), int((ar - a1) * 16))
-        p.setPen(QPen(QColor(TEXT), 1.3))
+        p.setPen(QPen(QColor(METER_TEXT), 1.3))
         for i in range(31):
             f = i / 30
             p.drawLine(pt(f, r + 3), pt(f, r + (10 if i % 5 == 0 else 6)))
@@ -289,13 +368,13 @@ class AnalogMeter(QWidget):
         font.setBold(True)
         p.setFont(font)
         for f, label in self.scale:
-            p.setPen(QColor(RED if f > self.red_from + 1e-6 else TEXT))
+            p.setPen(QColor(RED if f > self.red_from + 1e-6 else METER_TEXT))
             q = pt(f, r + 21)
             p.drawText(QRectF(q.x() - 22, q.y() - 8, 44, 16), Qt.AlignCenter, label)
         p.setPen(QPen(QColor(NEEDLE), 2.2, Qt.SolidLine, Qt.RoundCap))
         p.drawLine(pt(self.value, r * 0.72), pt(self.value, r + 12))
-        p.setPen(QColor(AMBER))
-        p.drawText(QRectF(0, h - 20, w, 18), Qt.AlignCenter, self.title)
+        p.setPen(QColor(METER_TITLE))
+        p.drawText(QRectF(0, h - 20 - (4 if METER_FACE else 0), w, 18), Qt.AlignCenter, self.title)
 
 
 S_SCALE = [(12 / 255, "1"), (40 / 255, "3"), (65 / 255, "5"), (95 / 255, "7"),
@@ -1264,7 +1343,7 @@ class MainWindow(QMainWindow):
         self.lb_utc = QLabel("")
         self.lb_utc.setObjectName("info")
         self.lb_utc.setToolTip("Heure UTC (heure locale entre parenthèses)")
-        tb.addWidget(self.lb_utc)
+        self.act_utc = tb.addWidget(self.lb_utc)
         tb.addSeparator()
         self.b_loc = QPushButton("Locator ?")
         self.b_loc.setFlat(True)
@@ -1289,6 +1368,9 @@ class MainWindow(QMainWindow):
 
         self.setMenuBar(UpdateMenuBar(self))
         mb = self.menuBar()
+        self.badges = Badges()                  # pastilles du thème « ambre », à droite des menus
+        self.badges.hide()
+        mb.setCornerWidget(self.badges, Qt.TopRightCorner)
         m = self.menu_poste = mb.addMenu("Poste")
         self.menu_actions = []
         for label, slot in (("Allumer et connecter", self.power_on_connect),
@@ -1334,6 +1416,15 @@ class MainWindow(QMainWindow):
         self.act_compact.setShortcut("Ctrl+K")
         self.act_compact.triggered.connect(self.show_compact)
         aff.addAction(self.act_compact)
+        themes = aff.addMenu("Thème")
+        self.theme_group = QActionGroup(self)
+        for key, label in (("jour", "Noir classique"), ("ambre", "Ambre (cadrans crème, pastilles lumineuses)")):
+            a = QAction(label, self, checkable=True)
+            a.setData(key)
+            a.setChecked(self.settings.value("theme", "jour") == key)
+            a.triggered.connect(lambda _c=False, k=key: self.set_theme(k))
+            self.theme_group.addAction(a)
+            themes.addAction(a)
         self.act_night = QAction("Mode nuit", self, checkable=True)
         self.act_night.setShortcut("Ctrl+N")
         self.act_night.toggled.connect(lambda _on: self.apply_look())
@@ -2092,10 +2183,43 @@ class MainWindow(QMainWindow):
         a = self.size_group.checkedAction()
         return a.data() if a else 1.0
 
+    def set_theme(self, key):
+        self.settings.setValue("theme", key)
+        for a in self.theme_group.actions():
+            a.setChecked(a.data() == key)
+        if self.act_night.isChecked():
+            self.act_night.setChecked(False)          # le mode nuit masquerait le thème choisi
+        else:
+            self.apply_look()
+
+    def style_tables(self, root=None):
+        """Lignes alternées dans les tableaux (thème « ambre »), sans toucher aux autres thèmes."""
+        from PySide6.QtWidgets import QAbstractItemView, QTableView, QTreeView
+        modern = getattr(self, "_modern", False)
+        widgets = root.findChildren(QAbstractItemView) if root is not None else QApplication.instance().allWidgets()
+        for v in widgets:
+            if not isinstance(v, (QTableView, QTreeView)):
+                continue
+            if v.property("alt_orig") is None:
+                v.setProperty("alt_orig", v.alternatingRowColors())
+            v.setAlternatingRowColors(True if modern else bool(v.property("alt_orig")))
+
     def apply_look(self):
         night = self.act_night.isChecked()
-        apply_theme(QApplication.instance(), "nuit" if night else "jour", self.text_scale())
+        name = "nuit" if night else (self.settings.value("theme", "jour") or "jour")
+        apply_theme(QApplication.instance(), name, self.text_scale())
         self.bandplan.dim = night
+        modern = bool(THEMES.get(name, {}).get("modern"))
+        for p in self.findChildren(Panel):
+            p.set_title_top(modern)
+        self.badges.setVisible(modern)
+        self._modern = modern
+        self.style_tables()
+        self.act_utc.setVisible(not modern)              # l'heure est dans les pastilles
+        if modern:
+            self.update_clock()
+            if getattr(self, "_last", None) is not None and self.ctrl.connected:
+                self._update_badges(self._last)
 
     # --- adaptation à l'écran ---------------------------------------------------------------
     def natural_size(self):
@@ -2281,6 +2405,14 @@ class MainWindow(QMainWindow):
         now = datetime.datetime.now(datetime.timezone.utc)
         local = datetime.datetime.now()
         self.lb_utc.setText(f"UTC {now:%H:%M:%S}  ({local:%H:%M})")
+        if getattr(self, "badges", None) is not None and self.badges.isVisible():
+            self.badges.set("utc", f"{now:%H:%M:%S}", f"{now:%Y-%m-%d} UTC")
+            call = (self.settings.value("mycall", "") or "").upper() or "INDICATIF ?"
+            rig = getattr(self.ctrl.driver, "name", "") if self.ctrl.connected else ""
+            self.badges.set("call", call, f"Poste : {rig}" if rig else "Poste non connecté")
+            if not self.ctrl.connected:
+                self.badges.set("vfoa", Badges.fmt(0), "VFO A")
+                self.badges.set("vfob", Badges.fmt(0), "VFO B")
 
     def on_propagation(self, data):
         if isinstance(data, Exception):
@@ -2498,8 +2630,16 @@ class MainWindow(QMainWindow):
         finally:
             self._updating = False
 
+    def _update_badges(self, st):
+        if getattr(self, "badges", None) is None or not self.badges.isVisible():
+            return
+        self.badges.set("vfoa", Badges.fmt(st.freq), f"VFO A · {st.mode or ''} · {'TX' if st.ptt else 'RX'}")
+        vb = st.p.get("vfob")
+        self.badges.set("vfob", Badges.fmt(vb), "VFO B · en veille" if vb else "VFO B")
+
     def _show_state(self, st):
         p, unsup = st.p, st.unsupported
+        self._update_badges(st)
         self.freq.set_freq(st.freq)
         if "vfob" in p:
             self.vfob.set_freq(p["vfob"])
